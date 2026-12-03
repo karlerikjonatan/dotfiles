@@ -65,7 +65,7 @@ check "sources without errors or output" [ -z "$(in_shell $H :)" ]
 p=$(in_shell $H 'cd ~; vcs_info; print -P -- $PROMPT')
 check "prompt shows ~ at home" [ "${p//$'\e'\[[0-9;]#m}" = "~ ❯ " ]
 
-G=(git -c user.name=t -c user.email=t@t -c init.defaultBranch=main)
+G=(env -i PATH="$PATH" HOME="$H" GIT_CONFIG_NOSYSTEM=1 git -c user.name=t -c user.email=t@t -c init.defaultBranch=main)
 mkdir -p $H/proj/sub
 $G init -q --template= $H/proj
 print tracked > $H/proj/sub/tracked
