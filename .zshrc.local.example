@@ -1,0 +1,27 @@
+# ~/.zshrc.local — machine-specific interactive config and secrets. Untracked;
+# installed with mode 600. Sourced LAST by ~/.zshrc, so anything here overrides
+# the shared settings. PATH/fpath belong in ~/.zprofile.local instead. Only
+# interactive shells read this file — scripts and cron won't see these vars.
+
+# Secrets (never put these in tracked files).
+# export NPM_TOKEN=...
+
+# Work env and aliases.
+# export AWS_PROFILE=work
+# alias k=kubectl
+
+# Tool completions (compinit has already run, so compdef and generated
+# completion scripts work here).
+# source <(kubectl completion zsh)
+
+# Override shared settings.
+# export EDITOR=nvim VISUAL=nvim
+# HISTSIZE=100000 SAVEHIST=100000
+
+# The prompt's untracked-files '?' runs `git ls-files` before every prompt.
+# Turn it off everywhere:
+#   zstyle -d ':vcs_info:git*+set-message:*' hooks
+# ...or only in one huge repo (matched by its top-level directory name), along
+# with the staged/unstaged checks:
+#   zstyle ':vcs_info:git*+set-message:*:huge-monorepo' hooks
+#   zstyle ':vcs_info:git:*:huge-monorepo' check-for-changes false

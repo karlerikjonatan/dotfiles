@@ -21,6 +21,10 @@ set incsearch
 set smartcase
 
 set backspace=indent,eol,start
+" defaults.vim is skipped when ~/.vimrc exists; restore its key-code timeout
+" so <Esc> takes effect immediately instead of waiting for 'timeoutlen'.
+set ttimeout
+set ttimeoutlen=100
 set hidden
 set wildmenu
 set wildmode=longest:full,full

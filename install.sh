@@ -1,21 +1,49 @@
 #!/bin/sh
-# install.sh — copy these dotfiles into $HOME.
+# install.sh — install these dotfiles into $HOME.
 #
-# - Backs up any existing target that differs (into ~/.dotfiles-backup/<timestamp>/)
-#   before overwriting, so nothing is lost.
-# - Seeds local override files (~/.gitconfig.local, ~/.zshrc.local) from their
-#   *.example templates ONLY if they don't already exist — real secrets are never
-#   clobbered.
-# - Idempotent: re-running when nothing changed copies nothing.
+#   ./install.sh          Copy files into $HOME (default). Copies don't follow
+#                         the repo: re-run after pulling, and port edits made
+#                         in $HOME back to the repo yourself.
+#   ./install.sh --link   Symlink files to this clone instead, so editing
+#                         ~/.zshrc edits the repo. Keep the clone where it is.
 #
-# Usage:  ./install.sh
+# - Moves any existing target that would change into
+#   ~/.dotfiles-backup/<timestamp>/ first, so nothing is lost. A plain copy
+#   identical to the repo, or a link to it, is replaced without a backup.
+# - Seeds local override files (~/.gitconfig.local, ~/.zprofile.local,
+#   ~/.zshrc.local) from their *.example templates ONLY if they don't already
+#   exist — real secrets are never clobbered. They are always plain files.
+# - Idempotent: re-running in the same mode when nothing changed changes nothing.
 set -eu
 
-REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+usage() {
+	echo "Usage: $0 [--copy | --link]"
+	echo "  --copy  copy files into \$HOME (default)"
+	echo "  --link  symlink files in \$HOME to this repo"
+}
+
+mode=copy
+for arg in "$@"; do
+	case $arg in
+		--copy) mode=copy ;;
+		--link) mode=link ;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		*)
+			usage >&2
+			exit 2
+			;;
+	esac
+done
+
+REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 changed=0
 
-# Copy $REPO_DIR/$1 to $2, backing up an existing, differing target first.
+# Install $REPO_DIR/$1 at $2 (copy or symlink, per $mode), moving an existing,
+# differing target into $BACKUP_DIR first.
 install_file() {
 	src="$REPO_DIR/$1"
 	dest="$2"
@@ -23,17 +51,35 @@ install_file() {
 		echo "  skip   $1 (missing in repo)"
 		return
 	fi
-	if [ -e "$dest" ] && cmp -s "$src" "$dest"; then
+	if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then
+		linked=1
+	else
+		linked=0
+	fi
+	if [ "$mode" = link ] && [ "$linked" -eq 1 ]; then
+		echo "  ok     $dest (linked)"
+		return
+	fi
+	if [ "$mode" = copy ] && [ ! -L "$dest" ] && [ -f "$dest" ] && cmp -s "$src" "$dest"; then
 		echo "  ok     $dest (unchanged)"
 		return
 	fi
-	if [ -e "$dest" ]; then
+	if [ "$linked" -eq 1 ] || { [ ! -L "$dest" ] && [ -f "$dest" ] && cmp -s "$src" "$dest"; }; then
+		# Nothing to lose: a link to the repo, or a copy identical to it.
+		rm -f "$dest"
+	elif [ -L "$dest" ] || [ -e "$dest" ]; then
+		# mv (not cp) keeps symlinks as links and never writes through them.
 		mkdir -p "$BACKUP_DIR"
-		cp -p "$dest" "$BACKUP_DIR/"
+		mv "$dest" "$BACKUP_DIR/"
 		echo "  backup $dest -> $BACKUP_DIR/"
 	fi
-	cp "$src" "$dest"
-	echo "  copy   $1 -> $dest"
+	if [ "$mode" = link ]; then
+		ln -s "$src" "$dest"
+		echo "  link   $dest -> $src"
+	else
+		cp "$src" "$dest"
+		echo "  copy   $1 -> $dest"
+	fi
 	changed=1
 }
 
@@ -41,27 +87,28 @@ install_file() {
 seed_file() {
 	src="$REPO_DIR/$1"
 	dest="$2"
-	mode="${3:-644}"
-	if [ -e "$dest" ]; then
+	perm="${3:-644}"
+	if [ -e "$dest" ] || [ -L "$dest" ]; then
 		echo "  keep   $dest (exists — not overwritten)"
 		return
 	fi
 	cp "$src" "$dest"
-	chmod "$mode" "$dest"
+	chmod "$perm" "$dest"
 	echo "  seed   $dest (from $1 — edit it and fill in real values)"
 	changed=1
 }
 
-echo "Installing dotfiles from $REPO_DIR"
+echo "Installing dotfiles from $REPO_DIR ($mode mode)"
 echo
 
 # --- tracked dotfiles: repo file -> target ---
-install_file ".zshenv"          "$HOME/.zshenv"
-install_file ".zprofile"        "$HOME/.zprofile"
-install_file ".zshrc"           "$HOME/.zshrc"
-install_file ".vimrc"           "$HOME/.vimrc"
-install_file ".gitconfig"       "$HOME/.gitconfig"
-install_file ".hushlogin"       "$HOME/.hushlogin"
+install_file ".zshenv"           "$HOME/.zshenv"
+install_file ".zprofile"         "$HOME/.zprofile"
+install_file ".zshrc"            "$HOME/.zshrc"
+install_file ".vimrc"            "$HOME/.vimrc"
+install_file ".gitconfig"        "$HOME/.gitconfig"
+install_file ".gitignore_global" "$HOME/.gitignore"
+install_file ".hushlogin"        "$HOME/.hushlogin"
 
 echo
 
@@ -73,10 +120,17 @@ seed_file ".zshrc.local.example"     "$HOME/.zshrc.local" 600
 echo
 if [ "$changed" -eq 1 ]; then
 	echo "Done. Next steps:"
-	echo "  1. Edit ~/.gitconfig.local  — set your name/email."
-	echo "  2. Edit ~/.zshrc.local      — add secrets/work env (kept out of git)."
-	echo "  3. Open a new shell (or: exec zsh -l)."
-	[ -d "$BACKUP_DIR" ] && echo "  Backups of replaced files: $BACKUP_DIR"
+	echo "  1. Edit ~/.gitconfig.local  — set your name/email (commits fail until you do)."
+	echo "  2. Edit ~/.zprofile.local   — machine PATH/env (Homebrew, toolchains, fpath)."
+	echo "  3. Edit ~/.zshrc.local      — secrets, work env/aliases (kept out of git)."
+	echo "  4. Open a new shell (or: exec zsh -l)."
+	if [ "$mode" = copy ]; then
+		echo "  Files were copied: edit them in the repo and re-run ./install.sh"
+		echo "  (or re-run with --link to symlink them instead)."
+	fi
+	if [ -d "$BACKUP_DIR" ]; then
+		echo "  Backups of replaced files: $BACKUP_DIR"
+	fi
 else
 	echo "Done. Everything already up to date."
 fi

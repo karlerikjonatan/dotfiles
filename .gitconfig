@@ -60,5 +60,10 @@
 [transfer]
 	fsckObjects = true
 
+[user]
+	# Never guess an identity from hostname/login: commits fail until
+	# user.name/user.email are set (in ~/.gitconfig.local).
+	useConfigOnly = true
+
 [include]
 	path = ~/.gitconfig.local

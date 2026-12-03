@@ -1,6 +1,12 @@
-[user]
-	name = Your Name
-	email = you@example.com
+# ~/.gitconfig.local — machine-specific git settings. Untracked.
+#
+# Commits fail until you set your identity here: ~/.gitconfig sets
+# user.useConfigOnly, so git won't guess one from your login/hostname.
+# Uncomment and fill in:
+# [user]
+# 	name = Your Name
+# 	email = you@example.com
 
+# Different identity for repos under a directory (e.g. work):
 # [includeIf "gitdir:~/path/to/directory/"]
 # 	path = ~/.gitconfig.work
