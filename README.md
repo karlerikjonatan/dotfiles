@@ -36,7 +36,7 @@ Open a new shell (or `exec zsh -l`) to load everything.
   immediately. Keep the clone where it is.
 
 Either way, any existing file that would change is moved into
-`~/.dotfiles-backup/<timestamp>/` first (a copy identical to the repo, or a
+`~/.dotfiles-backup/<timestamp>.XXXXXX/` first (a copy identical to the repo, or a
 link to it, is just replaced), and an existing `*.local` file is **never**
 overwritten. Re-running when nothing changed changes nothing.
 

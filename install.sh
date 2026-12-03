@@ -8,7 +8,7 @@
 #                         ~/.zshrc edits the repo. Keep the clone where it is.
 #
 # - Moves any existing target that would change into
-#   ~/.dotfiles-backup/<timestamp>/ first, so nothing is lost. A plain copy
+#   ~/.dotfiles-backup/<timestamp>.XXXXXX/ first, so nothing is lost. A plain copy
 #   identical to the repo, or a link to it, is replaced without a backup.
 # - Seeds local override files (~/.gitconfig.local, ~/.zprofile.local,
 #   ~/.zshrc.local) from their *.example templates ONLY if they don't already
@@ -39,8 +39,17 @@ for arg in "$@"; do
 done
 
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR=
 changed=0
+
+# Create this run's backup dir on first use. mktemp makes the name unique, so
+# two runs in the same second never share a dir (and overwrite each other).
+ensure_backup_dir() {
+	if [ -z "$BACKUP_DIR" ]; then
+		mkdir -p "$HOME/.dotfiles-backup"
+		BACKUP_DIR=$(mktemp -d "$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S).XXXXXX")
+	fi
+}
 
 # Install $REPO_DIR/$1 at $2 (copy or symlink, per $mode), moving an existing,
 # differing target into $BACKUP_DIR first.
@@ -69,7 +78,7 @@ install_file() {
 		rm -f "$dest"
 	elif [ -L "$dest" ] || [ -e "$dest" ]; then
 		# mv (not cp) keeps symlinks as links and never writes through them.
-		mkdir -p "$BACKUP_DIR"
+		ensure_backup_dir
 		mv "$dest" "$BACKUP_DIR/"
 		echo "  backup $dest -> $BACKUP_DIR/"
 	fi
@@ -128,7 +137,7 @@ if [ "$changed" -eq 1 ]; then
 		echo "  Files were copied: edit them in the repo and re-run ./install.sh"
 		echo "  (or re-run with --link to symlink them instead)."
 	fi
-	if [ -d "$BACKUP_DIR" ]; then
+	if [ -n "$BACKUP_DIR" ]; then
 		echo "  Backups of replaced files: $BACKUP_DIR"
 	fi
 else

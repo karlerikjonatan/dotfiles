@@ -102,6 +102,26 @@ check "doesn't write through the link" grep -qx "foreign" "$TMP/foreign.vimrc"
 check "installs a real copy" all_copies
 check "backs up the link itself" [ -L "$(ls -d "$H"/.dotfiles-backup/*/.vimrc)" ]
 
+echo "# two installs in the same second"
+new_home
+mkdir "$TMP/bin"
+printf '#!/bin/sh\necho 20260101-000000\n' >"$TMP/bin/date"
+chmod +x "$TMP/bin/date"
+# Like run, but with `date` frozen so every run gets the same timestamp.
+run_frozen() {
+	HOME=$H PATH="$TMP/bin:$PATH" sh "$REPO_DIR/install.sh" >"$TMP/out" 2>&1
+	rc=$?
+}
+echo "first" >"$H/.zshrc"
+run_frozen
+echo "second" >"$H/.zshrc"
+run_frozen
+check "exits 0" [ "$rc" -eq 0 ]
+check "uses two distinct timestamped backup dirs" \
+	[ "$(ls "$H/.dotfiles-backup" | grep -c '^20260101-000000\.')" -eq 2 ]
+check "first backup survives" grep -qx "first" "$H"/.dotfiles-backup/*/.zshrc
+check "second backup survives" grep -qx "second" "$H"/.dotfiles-backup/*/.zshrc
+
 echo "# dangling local symlink"
 new_home
 ln -s "$TMP/nowhere" "$H/.zshrc.local"
