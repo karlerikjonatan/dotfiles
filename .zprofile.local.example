@@ -1,0 +1,18 @@
+# ~/.zprofile.local — machine-specific PATH/env for login shells. Untracked.
+# Sourced by ~/.zprofile: after /etc/zprofile (macOS path_helper), so these
+# dirs stay in front, and before ~/.zshrc, so fpath additions reach compinit.
+# Uncomment what this machine has.
+
+# Homebrew (Apple Silicon; Intel: /usr/local/bin/brew). Also puts Homebrew's
+# zsh completions on fpath.
+# eval "$(/opt/homebrew/bin/brew shellenv)"
+
+# Personal scripts.
+# path=("$HOME/.local/bin" $path)
+
+# Extra completion functions (must be on fpath before compinit runs).
+# fpath=("$HOME/.zsh/completions" $fpath)
+
+# Language toolchains / version managers.
+# export GOPATH="$HOME/go"
+# path=("$GOPATH/bin" $path)
