@@ -1,7 +1,7 @@
 # dotfiles
 
-My personal macOS shell, git, and vim configuration. Reproducible on a new
-machine with a single script.
+Personal macOS shell, Git, and Vim configuration. Install the shared setup on a
+new machine with one script, then add machine-specific settings locally.
 
 ## Setup on a new machine
 
@@ -65,7 +65,9 @@ overwritten. Re-running when nothing changed changes nothing.
 The prompt shows the current directory (`~` at home) and, inside a git repo,
 the branch plus `+` staged, `*` unstaged and `?` untracked markers. The `?`
 check lists untracked files on every prompt; if that's slow in a huge repo,
-disable it globally or per repo in `~/.zshrc.local` (see the template).
+disable it globally or per repo in `~/.zshrc.local` (see the template). The
+per-repo example also disables the staged `+` and unstaged `*` checks for that
+repo.
 
 ### Per-directory identity (optional)
 
